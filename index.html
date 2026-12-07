@@ -684,17 +684,20 @@ header h1{font-size:16px;margin:0;line-height:1.15;flex:1}header small{display:b
 .pn{background:#e11d2a;color:#fff;border:3px solid #fff;border-radius:50%;width:30px;height:30px;line-height:24px;text-align:center;font-weight:800;font-size:15px;box-shadow:0 1px 5px rgba(0,0,0,.6);box-sizing:border-box}
 .pr{white-space:nowrap;font-weight:800;font-size:13px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000}
 .pr small{display:block;color:#ffe9a8;font-size:11px}
+.longe .pr,.longe .cn{display:none}
 .dk{white-space:nowrap;background:#fff;border:2px solid #e11d2a;color:#b0121d;border-radius:6px;font-weight:800;font-size:12px;padding:1px 5px;transform:translate(-50%,-50%);display:inline-block}
 .prk{white-space:nowrap;background:#ffc400;border:1.5px solid #000;border-radius:5px;font-weight:800;font-size:11px;padding:0 4px;transform:translate(-50%,-50%);display:inline-block}
 .cn{white-space:nowrap;color:#fff;opacity:.85;font-size:11px;font-weight:700;letter-spacing:.8px;text-shadow:0 0 3px #000,0 0 3px #000;transform:translate(-50%,-50%);display:inline-block}
 .seta{width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:13px solid #fff;filter:drop-shadow(0 0 1.5px #7a0b12)}
 .eu{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.45),0 1px 5px rgba(0,0,0,.6);box-sizing:border-box}
 .nota{font-size:11.5px;color:#555;padding:8px 12px;line-height:1.35}
+#ajuda{background:#fff;border-top:2px solid #e11d2a;padding:10px 12px;font-size:13.5px;line-height:1.45}#ajuda button{font:inherit;font-weight:700;padding:8px 14px;border-radius:7px;border:1px solid #14532d;background:#14532d;color:#fff}#ajuda button+button{background:#fff;color:#14532d}
 .leaflet-control-attribution{font-size:9px}
 </style></head><body><div id="app">
 <header><h1>Rota 3 – Interior<small>Natal Bem Cuidado · Bituruna · 9 paradas · 47 km</small></h1></header>
 <div id="mapa"></div>
-<div id="status">Toque em <b>Minha posição</b> para ver onde você está no mapa.</div>
+<div id="status">Abrindo o mapa…</div>
+<div id="ajuda" style="display:none"></div>
 <div class="bts"><button id="bPos">Minha posição</button><button id="bLista" class="on">Paradas</button><button id="bFundo">Mapa / satélite</button><button id="bOff">Usar sem internet</button></div>
 <div id="painel"></div></div>
 <script>/* @preserve
@@ -728,6 +731,7 @@ D.pernas.forEach(p=>txt(p.meio,'dk',String(p.km).replace('.',',')+' km',300).add
 D.paradas.forEach(p=>{L.marker(p.ll,{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="pn" style="transform:translate(-50%,-50%)">'+p.n+'</div><div class="pr" style="position:absolute;left:20px;top:-16px">'+p.h+' · '+p.c+'<small>'+p.l+'</small></div>',iconSize:[0,0]})}).addTo(mapa)
   .bindPopup('<b>'+p.n+' · '+p.c+'</b><br>'+p.h+' · '+p.l+(p.aprox?'<br><i>Ponto aproximado: centro da comunidade</i>':'')+'<br><a href="https://www.google.com/maps/dir/?api=1&destination='+p.ll[0]+','+p.ll[1]+'" target="_blank" rel="noopener">Abrir no Google Maps</a>');});
 mapa.fitBounds(D.bbox);mapa.on('zoomend',desenhaSetas);desenhaSetas();
+const zcls=()=>document.getElementById('mapa').classList.toggle('longe',mapa.getZoom()<13);mapa.on('zoomend',zcls);zcls();
 // ---- lista de paradas
 const painel=document.getElementById('painel');
 function lista(pos){const prox=proxima(pos);painel.innerHTML=D.paradas.map((p,i)=>{const d=pos?dist(pos,p.ll):null;
@@ -748,10 +752,22 @@ function mostra(g){const pos=[g.coords.latitude,g.coords.longitude];ultima=pos;
   if(r.d<=120){let resta=-r.m;for(let k=0;k<=r.perna;k++)resta+=D.pernas[k].km*1000;st.className='ok';st.innerHTML='<b>Na rota.</b> Próxima parada: <b>'+p.n+' · '+p.c+'</b> ('+p.h+'), a cerca de '+f(Math.max(0,resta))+' pela estrada.';}
   else{st.className='';st.innerHTML='<b>Fora da rota</b>: você está a '+f(r.d)+' do trajeto. Parada mais próxima do caminho: <b>'+p.n+' · '+p.c+'</b>, a '+f(dist(pos,p.ll))+' em linha reta.';}
   lista(pos);}
-document.getElementById('bPos').onclick=function(){if(!navigator.geolocation){document.getElementById('status').innerHTML='<b>Este aparelho não informa a posição.</b>';return;}
-  seguir=!seguir||!wid;this.classList.toggle('on',seguir);if(ultima&&seguir)mapa.setView(ultima,Math.max(mapa.getZoom(),15));
-  if(wid==null){document.getElementById('status').innerHTML='Procurando o sinal de GPS… autorize o acesso à localização se o celular pedir.';
-    wid=navigator.geolocation.watchPosition(mostra,e=>{document.getElementById('status').className='';document.getElementById('status').innerHTML='<b>Não consegui a sua posição</b> ('+(e.code===1?'permissão negada: libere a localização para este site':'sem sinal de GPS no momento')+').';if(e.code===1){navigator.geolocation.clearWatch(wid);wid=null;}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});}};
+const UA=navigator.userAgent||'',IOS=/iPhone|iPad|iPod/i.test(UA),EMBUT=/; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(UA);
+function ajuda(){const a=document.getElementById('ajuda');let h='<b>O celular não liberou a localização para esta página.</b><br>';
+  if(EMBUT)h+='Você abriu o link por dentro de outro aplicativo. Toque nos três pontinhos (⋮) no canto e escolha <b>Abrir no Chrome</b>.';
+  else if(IOS)h+='1. Ajustes do iPhone → Privacidade e Segurança → Serviços de Localização: <b>ligado</b>.<br>2. Na mesma tela, toque no navegador (Chrome ou Sites do Safari) → <b>Durante o Uso do App</b>.<br>3. Volte aqui e toque em “Tentar de novo”.';
+  else h+='1. Toque no ícone ao lado do endereço, lá em cima (cadeado ou ajustes).<br>2. <b>Permissões → Localização → Permitir</b>.<br>3. Se não aparecer: Ajustes do celular → Apps → Chrome → Permissões → Localização → <b>Permitir durante o uso</b>, e confira se a Localização do aparelho está ligada.';
+  h+='<div style="margin-top:8px;display:flex;gap:8px"><button id="bDeNovo">Tentar de novo</button><button id="bFechaAj">Fechar</button></div><div style="margin-top:6px;color:#555">Sem a localização, a rota e as paradas continuam funcionando, e o botão “Maps” de cada parada abre o Google Maps.</div>';
+  a.innerHTML=h;a.style.display='block';document.getElementById('bDeNovo').onclick=()=>{a.style.display='none';location.reload();};document.getElementById('bFechaAj').onclick=()=>{a.style.display='none';};setTimeout(()=>mapa.invalidateSize(),50);}
+function iniciar(auto){const st=document.getElementById('status'),b=document.getElementById('bPos');
+  if(!navigator.geolocation){st.innerHTML='<b>Este aparelho não informa a posição.</b>';return;}
+  if(wid!=null)return;
+  st.className='';st.innerHTML='Procurando o sinal de GPS… se o celular perguntar, toque em <b>Permitir</b>.';
+  wid=navigator.geolocation.watchPosition(g=>{document.getElementById('ajuda').style.display='none';mostra(g);},e=>{st.className='';
+    if(e.code===1){navigator.geolocation.clearWatch(wid);wid=null;seguir=false;b.classList.remove('on');st.innerHTML='<b>Localização não liberada.</b> Veja abaixo como liberar.';ajuda();}
+    else st.innerHTML='<b>Ainda sem sinal de GPS.</b> Em local aberto costuma aparecer em alguns segundos.';},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});}
+document.getElementById('bPos').onclick=function(){if(wid==null){seguir=true;this.classList.add('on');iniciar(false);return;}
+  seguir=!seguir;this.classList.toggle('on',seguir);if(ultima&&seguir)mapa.setView(ultima,Math.max(mapa.getZoom(),15));};
 mapa.on('dragstart',()=>{if(seguir){seguir=false;document.getElementById('bPos').classList.remove('on');}});
 document.getElementById('bLista').onclick=function(){painel.classList.toggle('fechado');this.classList.toggle('on',!painel.classList.contains('fechado'));setTimeout(()=>mapa.invalidateSize(),50);};
 document.getElementById('bFundo').onclick=function(){sat=!sat;mapa.removeLayer(sat?fRua:fSat);(sat?fSat:fRua).addTo(mapa).bringToBack();};
@@ -768,4 +784,6 @@ document.getElementById('bOff').onclick=async function(){const st=document.getEl
   st.className=erro?'':'ok';st.innerHTML=erro?('<b>Faltaram '+erro+' partes do mapa.</b> Toque de novo em “Usar sem internet” para completar.'):('<b>Pronto para usar sem internet.</b> '+ok+' partes do satélite guardadas. Deixe esta página aberta ou abra o mesmo link no interior.');};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 lista(null);
+// pede a localizacao logo ao abrir, para o celular mostrar o pedido de permissao
+setTimeout(()=>iniciar(true),700);
 </script></body></html>

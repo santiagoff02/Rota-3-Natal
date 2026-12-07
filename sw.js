@@ -1,5 +1,5 @@
 // Guarda a página e os mapas já vistos, para a rota abrir sem internet.
-const APP='rota3-app-v1',MAPAS='rota3-mapas';
+const APP='rota3-app-v2',MAPAS='rota3-mapas';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','index.html'])).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('rota3-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
